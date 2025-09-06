@@ -1,0 +1,234 @@
+---
+title: "T test in R"
+author: "Daniel Otieno"
+date: "`r Sys.Date()`"
+output:
+  pdf_document:
+    latex_engine: xelatex
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## T TEST IN R  
+A t-test is a type of statistical significance test used to determine whether the mean of one group is significantly different from another or from a known mean value. T test was named after student's t distributionoriginally developed by W.S Gossetto approximate the distribution of a single sample mean
+
+#### Types of T Test  
+There are three types of t test;  
+
+**One sample t test** ;We use one sample t test when we want to compare the mean of a sample with a known refrence.   
+**Independent sample t test**;It is used when we want to compare the mean of two independent groups or samples.ie wa want to know if there is a significant difference between the means of the two groups.  
+**Paired sample t test**;Paired sample t test is used to compare means of two dependent groups.Paired t test is very similar to one sample t test in that it also one sample group measured at different ties.  
+
+##### Assumptions of T Test.  
+1.The variable tested must be normally distributed.    
+2.The variable used to test the mean difference must be metric.    
+3.One has to have suitable samples.Ie In one sample t test, one should have a refrence mean and sample tested, In independent sample t test there should be two independent data samples and in paired sample t test there should be a paired sample data.  
+
+```{r echo=TRUE}
+# import libraries
+library(tidyverse)
+```
+
+###### import data  
+
+```{r echo=TRUE}
+# load data
+data <-read.csv("C:\\Users\\pc\\Desktop\\DAN\\student-mat.csv")
+view(data)
+```
+###### Subset the data   
+```{r echo=TRUE}
+data_students <-data[,c("sex","G3")]
+view(data_students)
+```
+
+###### Check general data  
+```{r echo=TRUE}
+#check missing values and total number of rows
+dim(data_students)
+
+#check null values
+sum(is.na(data_students))
+
+```
+Check if the data is balanced, is the number of females and males balanced
+
+```{r echo=TRUE,dev = "png"}
+table(data_students$sex)
+
+```
+### Independent T Test
+###### Check for outliers
+```{r echo=TRUE}
+# Check for outliers in the two genders
+
+boxplot(G3 ~ sex, data = data_students, main="Final Grade by Gender", ylab="G3")
+```
+
+###### Check for normality in data distribution  
+
+The Shapiro–Wilk test is used to test if a dataset has a normal distribution.It uses the p value to accept or reject null hypotheis.  
+
+Null hypothesis : Data is normally distributed  
+
+Alternative hypothesis: Data is not normally distributed  
+```{r echo=TRUE}
+# Testing for normal distibution 
+
+shapiro_M <- shapiro.test(data_students$G3[data_students$sex == "M"])
+shapiro_F <- shapiro.test(data_students$G3[data_students$sex == "F"])
+
+format(shapiro_M$p.value,scientific = FALSE)
+format(shapiro_F$p.value,scientific = FALSE)
+                          
+
+```
+
+```{r echo=TRUE}
+
+# Separate male and female scores
+male_G3 <- data_students$G3[data_students$sex == "M"]
+female_G3 <- data_students$G3[data_students$sex == "F"]
+
+# Set up plotting area for 2 plots side by side
+par(mfrow = c(1, 2))  
+
+# Male histogram
+hist(male_G3, 
+     main = "Histogram of G3 - Male", 
+     xlab = "G3 Scores", 
+     col = "lightblue", 
+     breaks = 15, 
+     probability = TRUE)
+curve(dnorm(x, mean=mean(male_G3), sd=sd(male_G3)), col="red", lwd=2, add=TRUE)
+
+# Female histogram
+hist(female_G3, 
+     main = "Histogram of G3 - Female", 
+     xlab = "G3 Scores", 
+     col = "pink", 
+     breaks = 15, 
+     probability = TRUE)
+curve(dnorm(x, mean=mean(female_G3), sd=sd(female_G3)), col="red", lwd=2, add=TRUE)
+                       
+
+```
+
+###### Checking for variance   
+
+When we compare two or more groups using a independent t-test, one of the key assumptions is that the groups have similar variability ie the spread of data.Levene's test is used to test the spread of data.We also use p value to accept or reject either null or alternative hypothesis.  
+H₀ (null): The group variances are equal (male vs female students).
+H₁ (alt): The group variances are not equal.
+
+```{r echo=TRUE}
+library(car)
+leveneTest(G3 ~ sex, data = data_students)
+
+```
+The hypothesis for the independent t test;
+null: The mean for female and male are equal.
+alt: The mean is different between the two group.
+
+```{r echo=TRUE}
+# Ran the t test
+t.test(G3 ~ sex, data = data_students, var.equal = TRUE)  
+                  
+```
+Hence we reject null hypothesis as p-value = 0.03987, hence the mean is different between the two group. 
+
+
+### Paired T test
+```{r echo=TRUE}
+
+
+data2 <- read.csv("C:\\Users\\pc\\Desktop\\DAN\\student-mat.csv")
+view(data2)
+
+# subset needed columns 
+exam_scoresdf <- data2[,c("G1","G3")]
+view(exam_scoresdf)
+
+# Find the difference btwn the two
+exam_scoresdf$diff_marks <- exam_scoresdf$G3 - exam_scoresdf$G1
+view(exam_scoresdf)
+```
+
+
+
+###### Check for normality in data
+```{r echo=TRUE}
+# Check for data normality
+shapiro_test_diff <- shapiro.test(exam_scoresdf$diff_marks)
+
+format(shapiro_test_diff$p.value,scientific = FALSE)
+```
+
+```{r echo=TRUE}
+# Histogram of differences
+hist(exam_scoresdf$diff_marks, 
+     main = "Histogram of Difference Scores (G3 - G1)", 
+     xlab = "Difference in Marks", 
+     col = "lightblue", 
+     breaks = 20, 
+     probability = TRUE)
+
+# Add normal curve overlay
+x <- seq(min(exam_scoresdf$diff_marks), max(exam_scoresdf$diff_marks), length=100)
+curve(dnorm(x, mean=mean(exam_scoresdf$diff_marks), sd=sd(exam_scoresdf$diff_marks)), 
+      col="red", lwd=2, add=TRUE)
+
+```
+
+
+###### Run the t test
+
+To run the paired t test there are two test one can perform depending on distribution of data.  
+If the difference between the two paired variables is normally distributed we use paired t test.  
+However,if the difference between the two paired variables is not normally distributed we use wilcoxon signed rank test.   
+```{r echo=TRUE}
+# Run the paired t test 
+t.test(exam_scoresdf$G3, exam_scoresdf$G1, paired = TRUE)
+```
+
+The hypothesis for the paired t test;
+null hypothesis: There is no difference between the mean of G1 and G3 exams.
+alternative hypothesis: The mean is different between G1 and G3
+
+Since the p-value = 0.0004291, we reject null hypothesis.
+
+
+### One Sample T test
+```{r echo=TRUE}
+data3 <-read.csv("C:\\Users\\pc\\Desktop\\DAN\\student-mat.csv")
+dim(data3)
+
+```
+```{r echo=TRUE}
+
+#Check Normality
+
+shapiro_G3 <- shapiro.test(data3$G3)
+
+format(shapiro_G3$p.value, scientific = FALSE)
+
+```
+
+```{r echo=TRUE}
+
+#run t test
+t.test(data3$G3, mu = 10)
+
+```
+The hypothesis for the one sample t test;
+null hypothesis: The mean is equals to 10.
+alternative hypothesis: The mean is not equals to 10.
+
+Since the p-value = 0.07245 we accept the null hypothesis hence The mean is equals to 10
+
+
+###### Disclaimer
+
+We have observed that our sample does not have a normal distribution using shapiro's test.However,since we have a large dataset the Central limit theorem which states that for large sample sizes,the distribution of sample means will tend toward a normal distribution, regardless of the original data's distribution.  
+However, if data is skewed and sample size is less than 30 one can use other non_parametric methods such as the Wilcoxon signed-rank test.
